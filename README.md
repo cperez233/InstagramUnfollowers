@@ -17,9 +17,9 @@ A fork of David Arroyo's [InstagramUnfollowers](https://github.com/davidarroyo12
 3. Open the console (`Ctrl + Shift + J` on Windows and Linux, `⌘ + ⌥ + J` on a Mac), paste the code and press `Enter`.
 4. Click **Scan**. Accounts that don't follow you back appear as the scan goes.
 
-From the list you can open profiles, search, hide verified accounts, copy usernames, ignore accounts you don't care about, and unfollow one by one (it asks you to confirm). The last scan is saved in your browser.
+From the list you can open profiles, search, hide verified accounts, copy usernames, ignore accounts you don't care about, and unfollow one by one with a single click. The last scan is saved in your browser.
 
-A scan takes about a second per account you follow. If Instagram starts limiting requests, the scan stops and shows what it already checked; wait a few hours before trying again. Phones have no console; on Android, the [Eruda](https://github.com/liriliri/eruda-android/releases/) browser adds one.
+A scan first loads the accounts you follow, then asks Instagram which of them follow you back, 50 at a time. If Instagram doesn't answer that way, it falls back to asking about each account (about a second each) or reading your followers list, whichever takes fewer requests. If Instagram starts limiting requests, the scan stops and shows what it already checked; wait a few hours before trying again. Phones have no console; on Android, the [Eruda](https://github.com/liriliri/eruda-android/releases/) browser adds one.
 
 ## What we fixed
 

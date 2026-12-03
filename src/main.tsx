@@ -28,6 +28,7 @@ import {
   fetchFriendshipStatus,
   fetchFriendshipStatusMany,
   fetchViewerFollowerCount,
+  FriendshipStatus,
   FriendshipsListKind,
   getCookie,
   InstagramApiError,
@@ -398,20 +399,26 @@ function App() {
 
       for (let start = 0; start < following.length; start += FRIENDSHIP_STATUS_BATCH_SIZE) {
         const batch = following.slice(start, start + FRIENDSHIP_STATUS_BATCH_SIZE);
+        const request = () => fetchFriendshipStatusMany(batch.map(user => String(user.pk_id ?? user.pk)));
         await paceRequest();
-        const result = await fetchWithRetry(
-          "Bulk friendship status",
-          () => fetchFriendshipStatusMany(batch.map(user => String(user.pk_id ?? user.pk))),
-        );
+        let result: RequestResult<ReadonlyMap<string, FriendshipStatus>>;
+        if (start === 0) {
+          // The first request only tells whether this works at all, so any
+          // error falls back right away instead of waiting through retries.
+          try {
+            result = { ok: true, value: await request() };
+          } catch (e) {
+            console.warn("Bulk friendship status isn't available; using the slower methods.", e);
+            return null;
+          }
+        } else {
+          result = await fetchWithRetry("Bulk friendship status", request);
+        }
         if (!result.ok && result.blocked) {
           blocked = true;
           break;
         }
         if (!result.ok) {
-          if (start === 0) {
-            console.warn("Bulk friendship status isn't available; using the slower methods.");
-            return null;
-          }
           skippedCount += batch.length;
         } else {
           const batchNonFollowers: UserNode[] = [];

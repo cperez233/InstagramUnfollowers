@@ -17,9 +17,9 @@ Es un fork de [InstagramUnfollowers](https://github.com/davidarroyo1234/Instagra
 3. Abre la consola (`Ctrl + Shift + J` en Windows y Linux, `⌘ + ⌥ + J` en Mac), pega el código y pulsa `Enter`.
 4. Pulsa **Escanear**. Las cuentas que no te siguen van apareciendo mientras avanza el escaneo.
 
-Desde la lista puedes abrir perfiles, buscar, ocultar cuentas verificadas, copiar los usuarios, ignorar las cuentas que te dan igual y dejar de seguir de una en una (pide confirmación). El último escaneo queda guardado en el navegador.
+Desde la lista puedes abrir perfiles, buscar, ocultar cuentas verificadas, copiar los usuarios, ignorar las cuentas que te dan igual y dejar de seguir de una en una con un solo clic. El último escaneo queda guardado en el navegador.
 
-Escanear tarda alrededor de un segundo por cada cuenta que sigues. Si Instagram empieza a limitar las peticiones, el escaneo se detiene y muestra lo que ya comprobó; espera unas horas antes de repetirlo. El móvil no tiene consola; en Android, el navegador [Eruda](https://github.com/liriliri/eruda-android/releases/) trae una.
+El escaneo primero carga las cuentas que sigues y luego le pregunta a Instagram cuáles te siguen de vuelta, de 50 en 50. Si Instagram no responde así, pasa a preguntar por cada cuenta (alrededor de un segundo cada una) o a leer tu lista de seguidores, lo que necesite menos peticiones. Si Instagram empieza a limitar las peticiones, el escaneo se detiene y muestra lo que ya comprobó; espera unas horas antes de repetirlo. El móvil no tiene consola; en Android, el navegador [Eruda](https://github.com/liriliri/eruda-android/releases/) trae una.
 
 ## Qué arreglamos
 

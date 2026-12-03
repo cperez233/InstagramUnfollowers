@@ -13,6 +13,7 @@ import {
   DEFAULT_USERS_PER_SEARCH_CYCLE,
   FOLLOWERS_PAGE_SAFETY_LIMIT,
   FOLLOWING_PAGE_SAFETY_LIMIT,
+  FRIENDSHIP_STATUS_BATCH_SIZE,
   CHECKS_BEFORE_LONG_SLEEP,
   FOLLOWERS_LOADED_MIN_RATIO,
   FRIENDSHIP_STATUS_COST_FACTOR,
@@ -25,6 +26,7 @@ import {
   createFollowerIndex,
   fetchFriendshipsPage,
   fetchFriendshipStatus,
+  fetchFriendshipStatusMany,
   fetchViewerFollowerCount,
   FriendshipsListKind,
   getCookie,
@@ -383,6 +385,89 @@ function App() {
       readonly blocked: boolean;
     };
 
+    // The fast path: asks Instagram about FRIENDSHIP_STATUS_BATCH_SIZE followed
+    // accounts per request, so a thousand accounts take a few dozen requests
+    // instead of walking the whole followers list. Resolves null if Instagram
+    // doesn't answer this way for this session, in which case the caller falls
+    // back to the slower methods below.
+    const checkByBulkStatus = async (following: readonly RawFriendshipUser[]): Promise<StatusCheckOutcome | null> => {
+      const nonFollowers: UserNode[] = [];
+      let checkedCount = 0;
+      let skippedCount = 0;
+      let blocked = false;
+
+      for (let start = 0; start < following.length; start += FRIENDSHIP_STATUS_BATCH_SIZE) {
+        const batch = following.slice(start, start + FRIENDSHIP_STATUS_BATCH_SIZE);
+        await paceRequest();
+        const result = await fetchWithRetry(
+          "Bulk friendship status",
+          () => fetchFriendshipStatusMany(batch.map(user => String(user.pk_id ?? user.pk))),
+        );
+        if (!result.ok && result.blocked) {
+          blocked = true;
+          break;
+        }
+        if (!result.ok) {
+          if (start === 0) {
+            console.warn("Bulk friendship status isn't available; using the slower methods.");
+            return null;
+          }
+          skippedCount += batch.length;
+        } else {
+          const batchNonFollowers: UserNode[] = [];
+          let batchChecked = 0;
+          for (const user of batch) {
+            const status = result.value.get(String(user.pk_id ?? user.pk));
+            // Every account here is one the viewer follows, so an answer that is
+            // missing or says otherwise can't be trusted for followed_by either.
+            if (status === undefined || !status.following) {
+              skippedCount++;
+              continue;
+            }
+            batchChecked++;
+            if (!status.followedBy) {
+              batchNonFollowers.push(rawFriendshipUserToUserNode(user, false));
+            }
+          }
+          if (start === 0 && batchChecked === 0) {
+            console.warn("Bulk friendship status gave no usable answers; using the slower methods.");
+            return null;
+          }
+          checkedCount += batchChecked;
+          nonFollowers.push(...batchNonFollowers);
+          if (batchNonFollowers.length > 0) {
+            setState(prevState =>
+              prevState.status === "scanning"
+                ? { ...prevState, results: [...prevState.results, ...batchNonFollowers] }
+                : prevState,
+            );
+          }
+        }
+
+        const done = checkedCount + skippedCount;
+        setState(prevState =>
+          prevState.status === "scanning"
+            ? {
+                ...prevState,
+                percentage: Math.min(99, 10 + Math.round((89 * done) / following.length)),
+                totalScanned: checkedCount,
+              }
+            : prevState,
+        );
+        setToast({
+          show: true,
+          text: t(lang, "scanningFollowingProgress", done, following.length),
+        });
+      }
+
+      return {
+        nonFollowers,
+        checkedCount,
+        complete: !blocked && skippedCount === 0 && checkedCount === following.length,
+        blocked,
+      };
+    };
+
     // Asks Instagram, account by account, whether each followed account follows
     // the viewer back, so the cost grows with how many accounts the viewer
     // follows, not with how many followers they have. Resolves null if
@@ -544,14 +629,18 @@ function App() {
       }
       setScanPercentage(10);
 
-      // Phase 2: Find out which of them follow back, picking the method that
-      // needs fewer requests for this account.
-      await paceRequest();
-      const followerCount = await fetchViewerFollowerCount(viewerId);
-      const statusCheckIsCheaper = followerCount === null
-        ? following.length <= FRIENDSHIP_STATUS_MAX_FOLLOWING
-        : following.length * FRIENDSHIP_STATUS_COST_FACTOR <= followerCount;
-      const statusOutcome = statusCheckIsCheaper ? await checkByFriendshipStatus(following) : null;
+      // Phase 2: Find out which of them follow back: in bulk if Instagram allows
+      // it, otherwise with the method that needs fewer requests for this account.
+      let statusOutcome = await checkByBulkStatus(following);
+      let followerCount: number | null = null;
+      if (statusOutcome === null) {
+        await paceRequest();
+        followerCount = await fetchViewerFollowerCount(viewerId);
+        const statusCheckIsCheaper = followerCount === null
+          ? following.length <= FRIENDSHIP_STATUS_MAX_FOLLOWING
+          : following.length * FRIENDSHIP_STATUS_COST_FACTOR <= followerCount;
+        statusOutcome = statusCheckIsCheaper ? await checkByFriendshipStatus(following) : null;
+      }
 
       let nonFollowers: readonly UserNode[];
       let checkedCount: number;

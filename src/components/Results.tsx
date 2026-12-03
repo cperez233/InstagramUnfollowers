@@ -1,5 +1,5 @@
 /* editorial-ui · Cristian Pérez · cristianperez.me */
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { State } from "../model/state";
 import { UserNode } from "../model/user";
 import { ScanningTab } from "../model/scanning-tab";
@@ -67,16 +67,8 @@ export const Results = ({
   const setUnfollowState = (userId: string, value: UnfollowState) =>
     setUnfollowStates(prev => ({ ...prev, [userId]: value }));
 
-  const onUnfollowCancel = useCallback((user: UserNode) => {
-    setUnfollowStates(prev => (prev[user.id] === "confirm" ? { ...prev, [user.id]: "idle" } : prev));
-  }, []);
-
   const onUnfollowClick = async (user: UserNode) => {
-    if ((unfollowStates[user.id] ?? "idle") === "idle") {
-      setUnfollowState(user.id, "confirm");
-      return;
-    }
-    if (unfollowStates[user.id] !== "confirm") {
+    if ((unfollowStates[user.id] ?? "idle") !== "idle") {
       return;
     }
     setUnfollowState(user.id, "pending");
@@ -281,7 +273,6 @@ export const Results = ({
               unfollowDisabled={isActive || unfollowBlocked}
               onToggleIgnore={onToggleIgnore}
               onUnfollowClick={onUnfollowClick}
-              onUnfollowCancel={onUnfollowCancel}
               lang={lang}
             />
           ))}

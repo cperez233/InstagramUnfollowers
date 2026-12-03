@@ -622,7 +622,7 @@ body {
 }
 
 .iu-follow-button {
-  // One width for every state, so confirming never shifts the row.
+  // One width for every state, so the row never shifts.
   width: 116px;
   height: 32px;
   padding: 0 8px;
@@ -635,23 +635,13 @@ body {
   transition: background-color var(--iu-fast) ease-out, color var(--iu-fast) ease-out, transform var(--iu-fast) ease-out;
 
   @media (hover: hover) {
-    &:hover:not(:disabled):not(.is-confirm) {
+    &:hover:not(:disabled) {
       background: var(--iu-button-hover);
-    }
-
-    &.is-confirm:hover {
-      background: #d83a47;
     }
   }
 
   &:active:not(:disabled) {
     transform: scale(0.97);
-  }
-
-  &.is-confirm {
-    background: var(--iu-danger);
-    color: #fff;
-    font-size: 13px;
   }
 
   &:disabled {

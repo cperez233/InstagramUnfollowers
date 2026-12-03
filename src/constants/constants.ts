@@ -21,6 +21,9 @@ export const INSTAGRAM_UNFOLLOW_FRIENDLY_NAME = "usePolarisUnfollowMutation";
 // `count` we request), so followers needs a much higher cap to finish.
 export const FOLLOWING_PAGE_SAFETY_LIMIT = 250;
 export const FOLLOWERS_PAGE_SAFETY_LIMIT = 1500;
+// How many accounts are checked per request when asking Instagram, in bulk,
+// which followed accounts follow back.
+export const FRIENDSHIP_STATUS_BATCH_SIZE = 50;
 // Asking Instagram for each followed account's friendship status costs one
 // request per followed account; walking the followers list costs roughly one
 // per 12-25 followers and fails as a whole if any page fails. The per-account

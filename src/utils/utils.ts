@@ -477,7 +477,44 @@ export async function fetchFriendshipStatus(userId: string): Promise<FriendshipS
   };
 }
 
-async function fetchInstagramJson(url: string, headers?: Record<string, string>): Promise<any> {
+// Same question as fetchFriendshipStatus, but for many accounts in one request
+// (the endpoint instagram.com uses to mark "Follow back" in its own lists).
+// Accounts Instagram leaves out of its answer are left out of the result.
+export async function fetchFriendshipStatusMany(userIds: readonly string[]): Promise<ReadonlyMap<string, FriendshipStatus>> {
+  const url = 'https://www.instagram.com/api/v1/friendships/show_many/';
+  const csrftoken = getCookie('csrftoken') || '';
+  const headers: Record<string, string> = {
+    'X-IG-App-ID': INSTAGRAM_WEB_APP_ID,
+    'X-ASBD-ID': INSTAGRAM_ASBD_ID,
+    'X-Requested-With': 'XMLHttpRequest',
+    'Accept': '*/*',
+    'Content-Type': 'application/x-www-form-urlencoded',
+  };
+  if (csrftoken) {
+    headers['X-CSRFToken'] = csrftoken;
+  }
+  const data = await fetchInstagramJson(url, headers, {
+    method: 'POST',
+    body: new URLSearchParams({ user_ids: userIds.join(',') }).toString(),
+  });
+  const statuses = data?.friendship_statuses;
+  if (statuses === null || typeof statuses !== 'object') {
+    throw new InstagramApiError(200, `Instagram returned no friendship statuses for ${url}`);
+  }
+  const result = new Map<string, FriendshipStatus>();
+  for (const [id, status] of Object.entries(statuses as Record<string, any>)) {
+    if (typeof status?.followed_by !== 'boolean' || typeof status?.following !== 'boolean') {
+      continue;
+    }
+    result.set(id, {
+      following: status.following || status.outgoing_request === true,
+      followedBy: status.followed_by,
+    });
+  }
+  return result;
+}
+
+async function fetchInstagramJson(url: string, headers?: Record<string, string>, init?: { readonly method: string; readonly body: string }): Promise<any> {
   if (headers === undefined) {
     const csrftoken = getCookie('csrftoken') || '';
     headers = {
@@ -493,6 +530,7 @@ async function fetchInstagramJson(url: string, headers?: Record<string, string>)
   const response = await fetch(url, {
     credentials: 'same-origin',
     headers,
+    ...init,
   });
   const text = await response.text();
   let data: any = null;

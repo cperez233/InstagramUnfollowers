@@ -1,10 +1,10 @@
 /* editorial-ui · Cristian Pérez · cristianperez.me */
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { UserNode } from "../model/user";
 import { Language, t } from "../utils/i18n";
 import { HideIcon, RestoreIcon, VerifiedBadge } from "./icons/Icons";
 
-export type UnfollowState = "idle" | "confirm" | "pending" | "done";
+export type UnfollowState = "idle" | "pending" | "done";
 
 interface UserRowProps {
   readonly user: UserNode;
@@ -13,7 +13,6 @@ interface UserRowProps {
   readonly unfollowDisabled: boolean;
   readonly onToggleIgnore: (user: UserNode) => void;
   readonly onUnfollowClick: (user: UserNode) => void;
-  readonly onUnfollowCancel: (user: UserNode) => void;
   readonly lang: Language;
 }
 
@@ -24,28 +23,15 @@ export const UserRow = ({
   unfollowDisabled,
   onToggleIgnore,
   onUnfollowClick,
-  onUnfollowCancel,
   lang,
 }: UserRowProps) => {
   const [avatarFailed, setAvatarFailed] = useState(false);
-
-  // The confirmation step steps back on its own if it isn't confirmed.
-  useEffect(() => {
-    if (unfollowState !== "confirm") {
-      return;
-    }
-    const timeout = setTimeout(() => onUnfollowCancel(user), 4000);
-    return () => clearTimeout(timeout);
-  }, [unfollowState, user, onUnfollowCancel]);
 
   const profileUrl = `https://www.instagram.com/${user.username}/`;
   const isDone = unfollowState === "done";
 
   let unfollowLabel: string;
   switch (unfollowState) {
-    case "confirm":
-      unfollowLabel = t(lang, "confirmUnfollow");
-      break;
     case "pending":
       unfollowLabel = t(lang, "unfollowing");
       break;
@@ -92,7 +78,7 @@ export const UserRow = ({
         ) : (
           <button
             type="button"
-            className={`iu-follow-button ${unfollowState === "confirm" ? "is-confirm" : ""}`}
+            className="iu-follow-button"
             disabled={unfollowDisabled || unfollowState === "pending"}
             aria-busy={unfollowState === "pending"}
             onClick={() => onUnfollowClick(user)}
